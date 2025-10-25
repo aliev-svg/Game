@@ -1,0 +1,109 @@
+{% extends 'game/base.html' %}
+{% block content %}
+  <h1>Играть: Крестики-Нолики</h1>
+
+  <div class="mb-3">
+    <label>Игрок:</label>
+    <select id="playerSelect" class="form-select" style="max-width:300px;">
+      <option value="">-- выбрать --</option>
+      {% for p in players %}
+      <option value="{{ p.id }}">{{ p.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div id="board" style="max-width:270px; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
+    <!-- 9 клеток -->
+    {% for i in "123456789" %}
+      <div class="cell btn btn-light" data-index="{{ forloop.counter0 }}" style="height:80px; font-size:36px;"></div>
+    {% endfor %}
+  </div>
+
+  <div class="mt-3">
+    <button id="resetBtn" class="btn btn-secondary">Сброс</button>
+  </div>
+
+  <!-- форма для сохранения результата -->
+  <form id="saveForm" method="post" action="{% url 'session_create' %}" class="mt-3" style="max-width:320px;">
+    {% csrf_token %}
+    <input type="hidden" name="player" id="formPlayer">
+    <input type="hidden" name="result" id="formResult">
+    <input type="hidden" name="score" id="formScore" value="0">
+    <button type="submit" class="btn btn-success" id="saveBtn" disabled>Сохранить результат</button>
+  </form>
+
+  <script>
+    // простая реализация крестики-нолики в браузере
+    const boardEl = document.getElementById('board');
+    const cells = Array.from(document.querySelectorAll('.cell'));
+    const resetBtn = document.getElementById('resetBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const playerSelect = document.getElementById('playerSelect');
+    const formPlayer = document.getElementById('formPlayer');
+    const formResult = document.getElementById('formResult');
+    const formScore = document.getElementById('formScore');
+
+    let board = Array(9).fill('');
+    let turn = 'X';
+    let finished = false;
+
+    function render(){
+      cells.forEach((c, idx) => c.textContent = board[idx]);
+    }
+
+    function checkWinner(){
+      const combos = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (let [a,b,c] of combos){
+        if (board[a] && board[a] === board[b] && board[b] === board[c]) return board[a];
+      }
+      if (board.every(x => x)) return 'D';
+      return null;
+    }
+
+    cells.forEach(c => {
+      c.addEventListener('click', () => {
+        if (finished) return;
+        const i = parseInt(c.dataset.index);
+        if (board[i]) return;
+        board[i] = turn;
+        turn = turn === 'X' ? 'O' : 'X';
+        render();
+        const w = checkWinner();
+        if (w){
+          finished = true;
+          if (w === 'D'){
+            alert('Ничья!');
+            formResult.value = 'D';
+            formScore.value = 0;
+          } else {
+            alert('Победил: ' + w);
+            formResult.value = w;
+            formScore.value = (w === 'X') ? 1 : 0; // пример подсчёта очков
+          }
+          saveBtn.disabled = !playerSelect.value;
+        }
+      });
+    });
+
+    resetBtn.addEventListener('click', () => {
+      board = Array(9).fill('');
+      turn = 'X';
+      finished = false;
+      formResult.value = '';
+      saveBtn.disabled = true;
+      render();
+    });
+
+    playerSelect.addEventListener('change', () => {
+      formPlayer.value = playerSelect.value;
+      // если игра уже закончена — можно сохранить
+      if (finished && playerSelect.value) saveBtn.disabled = false;
+    });
+
+    render();
+  </script>
+{% endblock %}
