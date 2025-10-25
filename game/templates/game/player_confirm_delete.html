@@ -1,0 +1,9 @@
+{% extends 'game/base.html' %}
+{% block content %}
+  <h1>Удалить игрока {{ player.name }}?</h1>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn btn-danger" type="submit">Удалить</button>
+    <a class="btn btn-secondary" href="{% url 'player_list' %}">Отмена</a>
+  </form>
+{% endblock %}

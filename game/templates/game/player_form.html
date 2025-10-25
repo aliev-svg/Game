@@ -1,0 +1,10 @@
+{% extends 'game/base.html' %}
+{% block content %}
+  <h1>{{ title }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn btn-success" type="submit">Сохранить</button>
+    <a class="btn btn-secondary" href="{% url 'player_list' %}">Отмена</a>
+  </form>
+{% endblock %}
