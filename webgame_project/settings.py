@@ -117,7 +117,11 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
-# Default primary key field type
+import os
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'game/static')]
+
+
+# Default primary key field typeы
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

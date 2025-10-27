@@ -73,3 +73,8 @@ def play(request):
     # страница с JS-игрой; форма для сохранения результата
     players = Player.objects.all()
     return render(request, 'game/play.html', {'players': players})
+
+from django.shortcuts import render
+
+def play_page(request):
+    return render(request, 'game/play.html')

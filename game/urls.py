@@ -16,4 +16,9 @@ urlpatterns = [
 
     # play page
     path('', views.play, name='play'),
+    
+     path('play/', views.play_page, name='play_page'),
+
+  
 ]
+

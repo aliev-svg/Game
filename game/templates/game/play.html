@@ -1,109 +1,127 @@
 {% extends 'game/base.html' %}
+{% load static %}
+{% block title %}DoubleAidana{% endblock %}
 {% block content %}
-  <h1>Играть: Крестики-Нолики</h1>
 
-  <div class="mb-3">
-    <label>Игрок:</label>
-    <select id="playerSelect" class="form-select" style="max-width:300px;">
-      <option value="">-- выбрать --</option>
-      {% for p in players %}
-      <option value="{{ p.id }}">{{ p.name }}</option>
-      {% endfor %}
-    </select>
-  </div>
+<style>
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    grid-gap: 10px;
+    justify-content: center;
+    margin-top: 30px;
+  }
 
-  <div id="board" style="max-width:270px; display:grid; grid-template-columns:repeat(3, 1fr); gap:6px;">
-    <!-- 9 клеток -->
-    {% for i in "123456789" %}
-      <div class="cell btn btn-light" data-index="{{ forloop.counter0 }}" style="height:80px; font-size:36px;"></div>
-    {% endfor %}
-  </div>
+  .cell {
+    width: 120px;
+    height: 120px;
+    background-color: white;
+    border: 2px solid #0d6efd;
+    font-size: 60px;
+    font-weight: bold;
+    color: #0d6efd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 12px;
+    transition: background-color 0.2s;
+  }
 
-  <div class="mt-3">
-    <button id="resetBtn" class="btn btn-secondary">Сброс</button>
-  </div>
+  .cell:hover {
+    background-color: #e8f0ff;
+  }
 
-  <!-- форма для сохранения результата -->
-  <form id="saveForm" method="post" action="{% url 'session_create' %}" class="mt-3" style="max-width:320px;">
-    {% csrf_token %}
-    <input type="hidden" name="player" id="formPlayer">
-    <input type="hidden" name="result" id="formResult">
-    <input type="hidden" name="score" id="formScore" value="0">
-    <button type="submit" class="btn btn-success" id="saveBtn" disabled>Сохранить результат</button>
-  </form>
+  .status {
+    text-align: center;
+    font-size: 24px;
+    margin-top: 20px;
+  }
 
-  <script>
-    // простая реализация крестики-нолики в браузере
-    const boardEl = document.getElementById('board');
-    const cells = Array.from(document.querySelectorAll('.cell'));
-    const resetBtn = document.getElementById('resetBtn');
-    const saveBtn = document.getElementById('saveBtn');
-    const playerSelect = document.getElementById('playerSelect');
-    const formPlayer = document.getElementById('formPlayer');
-    const formResult = document.getElementById('formResult');
-    const formScore = document.getElementById('formScore');
+  .reset-btn {
+    display: block;
+    margin: 20px auto;
+    font-size: 18px;
+  }
+</style>
 
-    let board = Array(9).fill('');
-    let turn = 'X';
-    let finished = false;
+<div class="text-center">
+  <h1>🎮 Black vs White</h1>
+  <p class="text-muted">Война столетий!</p>
+</div>
 
-    function render(){
-      cells.forEach((c, idx) => c.textContent = board[idx]);
-    }
+<div class="board" id="board"></div>
 
-    function checkWinner(){
-      const combos = [
-        [0,1,2],[3,4,5],[6,7,8],
-        [0,3,6],[1,4,7],[2,5,8],
-        [0,4,8],[2,4,6]
-      ];
-      for (let [a,b,c] of combos){
-        if (board[a] && board[a] === board[b] && board[b] === board[c]) return board[a];
+<div class="status" id="status">Ход игрока: X</div>
+<button class="btn btn-outline-primary reset-btn" onclick="resetGame()">🔁 Новая игра</button>
+
+<script>
+  const board = document.getElementById('board');
+  const status = document.getElementById('status');
+  let currentPlayer = 'X';
+  let cells = Array(9).fill(null);
+
+  const symbols = {
+    'X': '{% static "game/images/m.jpg" %}',
+    'O': '{% static "game/images/k.jpg" %}'
+  };
+
+  function renderBoard() {
+    board.innerHTML = '';
+    for (let i = 0; i < 9; i++) {
+      const cell = document.createElement('div');
+      cell.classList.add('cell');
+
+      if (cells[i]) {
+        const img = document.createElement('img');
+        img.src = symbols[cells[i]];
+        img.style.width = '90px';
+        img.style.height = '90px';
+        img.style.objectFit = 'cover';
+        img.style.borderRadius = '10px';
+        img.style.boxShadow = '0 0 8px rgba(0,0,0,0.3)';
+        cell.appendChild(img);
       }
-      if (board.every(x => x)) return 'D';
-      return null;
+
+      cell.addEventListener('click', () => handleMove(i));
+      board.appendChild(cell);
     }
+  }
 
-    cells.forEach(c => {
-      c.addEventListener('click', () => {
-        if (finished) return;
-        const i = parseInt(c.dataset.index);
-        if (board[i]) return;
-        board[i] = turn;
-        turn = turn === 'X' ? 'O' : 'X';
-        render();
-        const w = checkWinner();
-        if (w){
-          finished = true;
-          if (w === 'D'){
-            alert('Ничья!');
-            formResult.value = 'D';
-            formScore.value = 0;
-          } else {
-            alert('Победил: ' + w);
-            formResult.value = w;
-            formScore.value = (w === 'X') ? 1 : 0; // пример подсчёта очков
-          }
-          saveBtn.disabled = !playerSelect.value;
-        }
-      });
-    });
+  function handleMove(i) {
+    if (cells[i] || checkWinner()) return;
+    cells[i] = currentPlayer;
+    if (checkWinner()) {
+      status.textContent = `🎉 Победил игрок: ${currentPlayer}`;
+    } else if (!cells.includes(null)) {
+      status.textContent = '🤝 Ничья!';
+    } else {
+      currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+      status.textContent = `Ход игрока: ${currentPlayer}`;
+    }
+    renderBoard();
+  }
 
-    resetBtn.addEventListener('click', () => {
-      board = Array(9).fill('');
-      turn = 'X';
-      finished = false;
-      formResult.value = '';
-      saveBtn.disabled = true;
-      render();
-    });
+  function checkWinner() {
+    const combos = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+    return combos.some(c =>
+      cells[c[0]] && cells[c[0]] === cells[c[1]] && cells[c[1]] === cells[c[2]]
+    );
+  }
 
-    playerSelect.addEventListener('change', () => {
-      formPlayer.value = playerSelect.value;
-      // если игра уже закончена — можно сохранить
-      if (finished && playerSelect.value) saveBtn.disabled = false;
-    });
+  function resetGame() {
+    cells = Array(9).fill(null);
+    currentPlayer = 'X';
+    status.textContent = 'Ход игрока: X';
+    renderBoard();
+  }
 
-    render();
-  </script>
+  renderBoard();
+</script>
+
+
 {% endblock %}
